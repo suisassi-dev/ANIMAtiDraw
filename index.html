@@ -2302,7 +2302,7 @@ function showHome(boot){if(boot&&navigator.webdriver&&!window.FORCEHOME)return;s
   <div class="hsec">Nuovo documento</div><div class="hnew">${HPRE.map(([n,w,hh])=>`<button data-h="new:${w}:${hh}"><i style="aspect-ratio:${w}/${hh}"></i><b>${n}</b><span>${w}×${hh}</span></button>`).join('')}<button data-h="newc"><i class="cust">+</i><b>Personalizzato</b><span>larghezza × altezza</span></button></div>
   <div class="hsec">Recenti <span class="sp1"></span><button class="hopen" data-h="open">${ic('open')} Apri documento…</button></div>
   <div class="hrec">${rec.length?rec.map(l=>`<div class="hcard${l.id===S.docId?' cur':''}" data-h="lib:${l.id}"><div class="hth">${l.thumb?`<img src="${l.thumb}" alt="">`:''}</div><b>${esc(l.name||'Senza titolo')}</b><span>${fmt(l.t)}${l.id===S.docId?' · aperto':''}</span><button class="hdel" data-h="del:${l.id}" title="Rimuovi dai recenti">✕</button></div>`).join(''):'<div class="muted" style="padding:20px 4px">Nessun documento recente.</div>'}</div>
-  ${LIB.length>5?`<div class="hmore muted">Altri ${LIB.length-5} documenti nella libreria: <button class="hopen" data-h="all">mostra tutti</button></div>`:''}<div class="hfoot">versione 1.0 · 2026</div></div>`;
+  ${LIB.length>5?`<div class="hmore muted">Altri ${LIB.length-5} documenti nella libreria: <button class="hopen" data-h="all">mostra tutti</button></div>`:''}<div class="hfoot">versione 1.1 · 2026</div></div>`;
  h.hidden=false;h.dataset.all=''}
 document.addEventListener('click',async e=>{const b=e.target.closest('#home [data-h]');if(!b)return;e.stopPropagation();const[c,a,b2]=b.dataset.h.split(':');const H=$('#home');
  if(c==='close'){H.hidden=true;render();return}
@@ -4231,7 +4231,7 @@ function rigBonesFromLayers(){// un osso per livello, dal centro verso l'alto: p
  return h.slice(0,i)+`<button class="btn" data-act="an:rigfromlayers" style="width:100%;margin:8px 0 6px">Crea un osso per ogni livello</button><button class="btn" data-act="an:rigbyname" style="width:100%;margin-bottom:6px">Collega i livelli alle ossa con lo stesso nome</button>`+h.slice(i)}}
 
 // menu ☰: intestazione con logo e versione, Importa / Esporta raggruppati (si aprono sul posto)
-const APPV='v1.0';
+const APPV='v1.1';
 toggleMenu=function(){const m=$('#menu');if(!m.hidden){m.hidden=true;return}
  const I=(a,i,l,ck)=>`<button data-act="${a}">${ic(i)}<span>${l}</span>${ck?`<span class="ck">✓</span>`:''}</button>`,
   G=(k,i,l,body)=>`<button class="mg${MG[k]?' open':''}" data-mg="${k}">${ic(i)}<span>${l}</span><span class="mgc"></span></button><div class="msub"${MG[k]?'':' hidden'}>${body}</div>`;
@@ -4591,7 +4591,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.c
    const q=[...document.querySelectorAll('input')].find(x=>x.className===cls&&(x.dataset.an||x.dataset.opt||'')===id&&x.step===t.step);return q||t};
  const tick=()=>{n++;rep=true;nstepApply(cur(),dir,n>12?5:1);tm=setTimeout(tick,n>4?60:110)};tm=setTimeout(tick,420);
  const up=ev=>{if(ev.pointerId!==pid)return;clearTimeout(tm);b.classList.remove('on');removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);
-  if(SC){SCRUB=false;commit()}};// un passo (o una ripetizione intera) = un solo annulla
+  if(SC){SCRUB=false;if(!t.closest('#mbox'))commit()}};// un passo (o una ripetizione intera) = un solo annulla
  addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)},true);
 {const mo=new MutationObserver(()=>{nstepAttach($('#pbody'));nstepAttach($('#mbox'));nstepAttach($('#fly'))});
  ['#pbody','#mbox','#fly'].forEach(q=>{const el=$(q);if(el)mo.observe(el,{childList:true,subtree:true})});nstepAttach($('#pbody'))}
@@ -4801,6 +4801,9 @@ $('#pbody').addEventListener('pointerdown',e=>{const gr=e.target.closest('[data-
  gr.addEventListener('pointermove',mv);gr.addEventListener('pointerup',up);gr.addEventListener('pointercancel',up)},true);
 // il pannello si aggiorna quando cambia la selezione
 {const _u=updateUI;updateUI=function(){const r=_u.apply(this,arguments);if(S.panelOpen&&S.tab==='layers'){const k=S.sel.join()+'|'+S.doc.layers.map(l=>l.id+':'+l.items.length).join();if(k!==updateUI._k){updateUI._k=k;buildPanel()}}return r}}
+// oggetti nascosti: anche i tracciati semplici e le immagini (disegno ed export)
+{const _ps=pathSVG;pathSVG=function(it,...a){if(it&&it.hide)return'';return _ps(it,...a)}}
+{const _rc=renderContent;renderContent=function(){const r=_rc.apply(this,arguments);for(const L of SCN().layers)for(const it of L.items){const c=cache.get(it.id);if(c)c.el.style.display=it.hide?'none':''}return r}}
 
 /* ---------- nuovi strumenti: Linea, Spirale, Dividi, Offset, Duplica e ripeti, Ripeti in griglia/radiale ---------- */
 ICONS.line=[['M5 19L19 5'],[C(5,19,1.8),1],[C(19,5,1.8),1]];
@@ -4875,19 +4878,31 @@ function dupAgain(){const SI=selItems();if(!SI.length){toast('Seleziona qualcosa
  SI.forEach(it=>{const r=find(it.id),n=reId(applyM(it,M));delete n.name;r.L.items.splice(r.i+1,0,n);ids.push(n.id)});
  S.sel=ids;DUPR={ids,base};commit();toast(same?'Ripetuto: stessa trasformazione':'Duplicato: sposta o ruota la copia, poi ripeti')}
 addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&(e.key==='d'||e.key==='D')&&!e.target.closest('input,textarea')){e.preventDefault();e.stopImmediatePropagation();dupAgain()}},true);
-// Ripeti in griglia o radiale: le copie vengono raccolte in un gruppo
+// Ripeti in griglia o radiale, con anteprima dal vivo: ogni modifica dei valori ridisegna le copie; «Crea» le tiene (in un gruppo), «Annulla» le toglie
+let REPV=null;
+{const st=document.createElement('style');st.textContent='#modal.dock{background:transparent;place-items:end;padding:18px 18px 92px}#modal.dock #mbox{width:330px;box-shadow:0 18px 50px rgba(0,0,0,.55)}#mbox .r2>div{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px}#mbox .r2>div>label{flex-basis:100%}#mbox .r2 .txt{flex:1;min-width:0}#mbox .r2 .nstep{height:40px;flex-basis:24px;width:24px;margin-left:0}';document.head.appendChild(st)}
+function repBuild(){const R=REPV;if(!R)return;const o=R.o,bb=R.bb,src=R.src,copies=[];
+ if(R.kind==='grid'){for(let r=0;r<o.r;r++)for(let c=0;c<o.c;c++){const m=T(c*(bb.w+o.gx),r*(bb.h+o.gy));src.forEach(it=>copies.push(reId(applyM(it,m))))}}
+ else{const cx=bb.x+bb.w/2,cy=bb.y+bb.h/2+o.rad;for(let k=0;k<o.n;k++){const a=k*Math.PI*2/o.n;let m;if(o.rot)m=rotAbout(a,cx,cy);else{const px=bb.x+bb.w/2,py=bb.y+bb.h/2;m=T(cx+Math.sin(a)*o.rad-px,cy-Math.cos(a)*o.rad-py)}src.forEach(it=>copies.push(reId(applyM(it,m))))}}
+ copies.forEach(c=>delete c.name);const g=R.g;g.kids=copies;render()}
+function repRead(){const R=REPV,o=R.o,v=(id,d)=>{const e=$('#'+id);const x=e?parseFloat(e.value):NaN;return isFinite(x)?x:d};
+ if(R.kind==='grid'){o.r=Math.max(1,Math.min(50,Math.round(v('rpR',o.r))));o.c=Math.max(1,Math.min(50,Math.round(v('rpC',o.c))));o.gx=v('rpGX',o.gx);o.gy=v('rpGY',o.gy)}
+ else{o.n=Math.max(2,Math.min(120,Math.round(v('rpN',o.n))));o.rad=v('rpRad',o.rad);o.rot=!!($('#rpRot')&&$('#rpRot').checked)}}
+function repEnd(keep){const R=REPV;if(!R)return;REPV=null;$('#modal').classList.remove('dock');const q=find(R.g.id);
+ if(!keep){if(q)q.L.items.splice(q.i,1);R.hidden.forEach(it=>{delete it.hide});render();return}
+ // tiene il gruppo al posto degli originali
+ const ids=new Set(R.ids);S.doc.layers.forEach(L=>L.items=L.items.filter(i=>!ids.has(i.id)));S.sel=[R.g.id];commit();toast((R.kind==='grid'?'Griglia':'Ripetizione radiale')+': '+R.g.kids.length/R.src.length+' copie (gruppo)')}
 function repeatDialog(kind){const SI=selItems();if(!SI.length){toast('Seleziona qualcosa da ripetere');return}const bb=bboxOf(SI);if(!bb)return;
  const o=S.opt.rep||(S.opt.rep={r:3,c:3,gx:20,gy:20,n:8,rad:Math.round(Math.max(bb.w,bb.h)),rot:true});
+ const r0=find(SI[SI.length-1].id),g={id:uid('i'),type:'group',name:kind==='grid'?'Griglia':'Radiale',kids:[]};r0.L.items.splice(r0.i+1,0,g);
+ // gli originali si nascondono durante l'anteprima (la prima copia è nella loro posizione)
+ REPV={kind,o,bb,src:SI.map(it=>clone(it)),ids:SI.map(i=>i.id),g,hidden:SI.filter(it=>!it.hide)};REPV.hidden.forEach(it=>it.hide=true);S.sel=[];updateUI();
  const F=(id,l,v,st)=>`<div><label>${l}</label><input class="txt" id="${id}" type="number" step="${st||1}" value="${v}"></div>`;
- modal(kind==='grid'?`<h3>Ripeti in griglia</h3><div class="r2">${F('rpR','Righe',o.r)}${F('rpC','Colonne',o.c)}</div><div class="r2">${F('rpGX','Spazio orizzontale (px)',o.gx)}${F('rpGY','Spazio verticale (px)',o.gy)}</div><div class="btns"><button class="btn" data-m="no">Annulla</button><button class="btn pri" data-m="ok">Crea</button></div>`
-  :`<h3>Ripeti radiale</h3><div class="r2">${F('rpN','Copie (totale)',o.n)}${F('rpRad','Raggio (px)',o.rad)}</div><label class="tog"><input type="checkbox" id="rpRot"${o.rot?' checked':''}> Ruota le copie verso il centro</label><div class="btns"><button class="btn" data-m="no">Annulla</button><button class="btn pri" data-m="ok">Crea</button></div>`,v=>{if(v!=='ok')return;
-  const copies=[];const src=SI.map(it=>clone(it));
-  if(kind==='grid'){o.r=Math.max(1,Math.min(50,Math.round(+$('#rpR').value||1)));o.c=Math.max(1,Math.min(50,Math.round(+$('#rpC').value||1)));o.gx=+$('#rpGX').value||0;o.gy=+$('#rpGY').value||0;
-   for(let r=0;r<o.r;r++)for(let c=0;c<o.c;c++){const m=T(c*(bb.w+o.gx),r*(bb.h+o.gy));src.forEach(it=>copies.push(reId(applyM(it,m))))}}
-  else{o.n=Math.max(2,Math.min(120,Math.round(+$('#rpN').value||8)));o.rad=+$('#rpRad').value||0;o.rot=$('#rpRot').checked;const cx=bb.x+bb.w/2,cy=bb.y+bb.h/2+o.rad;
-   for(let k=0;k<o.n;k++){const a=k*Math.PI*2/o.n;let m;if(o.rot)m=rotAbout(a,cx,cy);else{const px=bb.x+bb.w/2,py=bb.y+bb.h/2,dx=cx+Math.sin(a)*o.rad-px,dy=cy-Math.cos(a)*o.rad-py;m=T(dx,dy)}src.forEach(it=>copies.push(reId(applyM(it,m))))}}
-  copies.forEach(c=>delete c.name);const r=find(SI[0].id),g={id:uid('i'),type:'group',name:kind==='grid'?'Griglia':'Radiale',kids:copies};
-  const ids=new Set(SI.map(i=>i.id));S.doc.layers.forEach(L=>L.items=L.items.filter(i=>!ids.has(i.id)||i.id===SI[0].id));const q=find(SI[0].id);q.L.items.splice(q.i,1,g);S.sel=[g.id];commit();toast((kind==='grid'?'Griglia':'Ripetizione radiale')+': '+copies.length/src.length+' copie (gruppo)')})}
+ modal(kind==='grid'?`<h3>Ripeti in griglia</h3><div class="r2">${F('rpR','Righe',o.r)}${F('rpC','Colonne',o.c)}</div><div class="r2">${F('rpGX','Spazio orizzontale (px)',o.gx)}${F('rpGY','Spazio verticale (px)',o.gy)}</div><div class="muted">Anteprima dal vivo sul disegno</div><div class="btns"><button class="btn" data-m="no">Annulla</button><button class="btn pri" data-m="ok">Crea</button></div>`
+  :`<h3>Ripeti radiale</h3><div class="r2">${F('rpN','Copie (totale)',o.n)}${F('rpRad','Raggio (px)',o.rad)}</div><label class="tog"><input type="checkbox" id="rpRot"${o.rot?' checked':''}> Ruota le copie verso il centro</label><div class="muted">Anteprima dal vivo sul disegno</div><div class="btns"><button class="btn" data-m="no">Annulla</button><button class="btn pri" data-m="ok">Crea</button></div>`,v=>{repRead();if(v==='ok')repBuild();repEnd(v==='ok')});
+ $('#modal').classList.add('dock');const mb=$('#mbox');const upd=()=>{if(!REPV)return;repRead();repBuild()};mb.oninput=upd;mb.onchange=upd;repBuild()}
+// se la finestra si chiude in un altro modo, l'anteprima si toglie
+{const _cm=closeModal;closeModal=function(){const r=_cm.apply(this,arguments);if(REPV)repEnd(false);return r}}
 {const _a=act;act=function(a){switch(a){case'divide':divideSel();return;case'offset':offsetSel();return;case'dupAgain':dupAgain();return;case'repGrid':repeatDialog('grid');return;case'repRad':repeatDialog('rad');return}return _a.apply(this,arguments)}}
 // pannello Disponi: Dividi, Offset, Duplica e ripeti, Ripeti
 {const _ap=arrangePanel;arrangePanel=function(){let h=_ap();const TB=(a,i,l)=>`<button class="tb" data-act="${a}">${ic(i)}<span>${l}</span></button>`;
@@ -4895,6 +4910,8 @@ function repeatDialog(kind){const SI=selItems();if(!SI.length){toast('Seleziona 
   const rep=sec('a-repeat','Ripeti',`<div class="grid g3">${TB('dupAgain','dupagain','Duplica e ripeti')}${TB('repGrid','repeat','Griglia')}${TB('repRad','radial','Radiale')}</div><div class="hint">Duplica e ripeti (⌘D): duplica, sposta o ruota la copia, poi ripeti per continuare la serie.</div>`);
   let k=h.indexOf('data-col="a-mask"');k=k>0?h.lastIndexOf('<div class="sec',k):-1;return k>0?h.slice(0,k)+rep+h.slice(k):h+rep}}
 {const _n=itName;itName=function(it){if(!it.name&&it.type==='path'&&it.shape&&(it.shape.kind==='line'||it.shape.kind==='spiral'))return it.shape.kind==='line'?'Linea':'Spirale';if(!it.name&&it.type==='path'&&it.pw)return'Tratto';return _n(it)}}
+// colori e tratto scelti mentre un oggetto è selezionato diventano anche quelli dei prossimi oggetti (fino al prossimo cambio)
+{const KEEP=['fill','stroke','sw','op','cap','join','dash'];const _es=editStyle;editStyle=function(fn,live){const{its}=curTarget();if(its.length){try{const t=clone(S.def);fn(t,null);for(const k of KEEP){if(JSON.stringify(t[k])!==JSON.stringify(S.def[k])){S.def[k]=clone(t[k]);if(S.opt.penStyle&&k in S.opt.penStyle)S.opt.penStyle[k]=clone(t[k])}}if(S.opt.penStyle){for(const k of['fo','so'])if(t[k]!==undefined)S.opt.penStyle[k]=t[k]}}catch(e){}}return _es.apply(this,arguments)}}
 
 /* ---------- tratto dal vivo su un canvas sopra il disegno (meno ritardo con l'Apple Pencil) ----------
    Prima il tratto in corso era un elemento dentro l'SVG del documento: a ogni fotogramma il browser ricomponeva
@@ -4973,6 +4990,22 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted(
 function ctxFit(){const el=$('#ctx');if(!el||el.hidden)return;el.classList.remove('compact');const host=el.parentNode.getBoundingClientRect();if(el.scrollWidth>host.width-24)el.classList.add('compact')}
 {const _b=buildCtx;buildCtx=function(){const r=_b.apply(this,arguments);ctxFit();return r}}
 addEventListener('resize',()=>requestAnimationFrame(ctxFit));
+
+/* ---------- canvas ruotato: posizione del tratto esatta e aggiornata quando cambia l'area di disegno ----------
+   Con il canvas ruotato, aprendo o chiudendo il pannello l'area di disegno cambia larghezza ma il foglio ruotato
+   restava dimensionato sulla vecchia area: il tratto finiva spostato rispetto alla Pencil. Ora:
+   1) quando l'area cambia misura il foglio ruotato si ridimensiona subito;
+   2) con il canvas ruotato la posizione si calcola dalla trasformazione reale del disegno (esatta in ogni caso). */
+{const st=$('#stage');let last='';const ro=new ResizeObserver(()=>{const k=st.clientWidth+'x'+st.clientHeight;if(k===last)return;last=k;if(cvRot()){svg.dataset.rb='';applyCvRot();render()}});ro.observe(st)}
+let CTMI=null,CTMT=0;
+function ctmInv(){const now=performance.now();if(!CTMI||now-CTMT>120){const m=$('#world').getScreenCTM();CTMI=m?m.inverse():null;CTMT=now}return CTMI}
+{const _e=evPos;evPos=function(e){if(!cvRot())return _e(e);const m=ctmInv();if(!m)return _e(e);const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m),z=S.view.z;return{sx:q.x*z+S.view.x,sy:q.y*z+S.view.y,x:q.x,y:q.y}}}
+// la trasformazione si rilegge a ogni inizio tratto e quando cambia la vista
+svg.addEventListener('pointerdown',()=>{CTMI=null},true);
+{const _r=render;render=function(){CTMI=null;return _r.apply(this,arguments)}}
+// punti previsti della Pencil anche con il canvas ruotato
+document.addEventListener('pointermove',e=>{if(!LIVECV.d||e.pointerType!=='pen'||!cvRot())return;const m=ctmInv();if(!m)return;const W=(x,y)=>{const q=new DOMPoint(x,y).matrixTransform(m);return[q.x,q.y]};
+ LIVECV.last=W(e.clientX,e.clientY);const pe=e.getPredictedEvents?e.getPredictedEvents():null;LIVECV.pred=pe&&pe.length?pe.slice(0,3).map(q=>W(q.clientX,q.clientY)):null},{capture:true,passive:true});
 
 </script>
 </body>
